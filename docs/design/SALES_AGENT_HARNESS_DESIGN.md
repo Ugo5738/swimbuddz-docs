@@ -1,0 +1,77 @@
+# Detachable Multi-Tenant Sales Agent Harness (`sales_agent_service`) — Design & Runbook
+
+> **Status:** v1 Architecture Approved & In Implementation (29 November 2026)
+> **ADR:** `ADR-027` in [`docs/DECISIONS.md`](../DECISIONS.md)
+> **Service Port:** `8019` (`services/sales_agent_service`)
+> **ARQ Queue:** `arq:sales_agent`
+
+---
+
+## 1. Strategic Architecture: Why a Detachable Harness Inside `swimbuddz-backend`?
+
+SwimBuddz needs an adaptive conversational sales agent (starting with Instagram DMs, designed channel-agnostically for WhatsApp and IG Comments next) that:
+1. Remembers structured prospect context (location, swim comfort, goal, objections, stage),
+2. Queries **live server-owned pricing, schedules, and availability** rather than stale prompt text (`ADR-007`, `ADR-018`),
+3. Enforces SwimBuddz’s strict commercial and safety invariants (`ADR-001`, `ADR-002`, `ADR-003`, `ADR-005`, `ADR-010`),
+4. Starts in **Draft-and-Approve Copilot Mode** so the owner approves/edits replies first and flips safe intents to **Selective Auto-Send** only after validating accuracy,
+5. Captures every owner edit and real conversation outcome into an offline **Eval & Versioned Skill Promotion** flywheel (*production never directly mutates production*).
+
+To reuse SwimBuddz’s existing VPS, Traefik TLS, PostgreSQL, Redis/ARQ, Brevo email, and Admin UI at **\$0 extra infrastructure cost** while guaranteeing **<1-day extraction into a standalone multi-tenant SaaS repo** when Tenant #2 arrives, `sales_agent_service` follows the exact detachment pattern proven by `ledger_service` (`ADR-023`).
+
+---
+
+## 2. Six Non-Negotiable Detachment Invariants
+
+1. **Zero Python imports from other `services/*` packages:** `services/sales_agent_service` imports only its own modules and minimal generic `libs/` helpers (`libs.db`, `libs.common.config`, `libs.common.logging`, `libs.common.arq_config`, `libs.common.emails.core`, `libs.auth`).
+2. **SwimBuddz is strictly Tenant #1 over HTTP/MCP:** Live SwimBuddz cohorts, programs, club plans, and sessions are fetched strictly over HTTP (configured in `sa_tenants.tool_base_url`) via a clean `TenantToolProvider` protocol—never direct DB reads.
+3. **Isolated DB Namespace & Zero Cross-Service Foreign Keys:** Own Alembic directory (`services/sales_agent_service/alembic/`), own version table (`alembic_version_sales_agent`), strict `sa_*` table prefix, dedicated optional `SALES_AGENT_DATABASE_URL` fallback, and opaque string IDs for external references.
+4. **`tenant_id` on every table from Migration #1:** SwimBuddz is seeded as Tenant #1 (`slug = "swimbuddz"`).
+5. **Thin Internal Operator Mapping (`sa_operators`):** Maps Supabase admin `auth_id` cleanly so auth providers swap without touching domain logic.
+6. **Replaceable `AgentRunner` Plug:** The LLM/tool loop sits behind one narrow interface (`AgentRunner.run_turn(TurnContext) -> TurnProposal`) using `litellm`, while Postgres remains the sole source of truth for state, skills, drafts, edits, and evals.
+
+---
+
+## 3. Core Runtime Pipeline
+
+```text
+Meta Webhook (POST /api/v1/sales-agent/webhooks/meta)
+  ├─ Verify X-Hub-Signature-256 (HMAC-SHA256 with META_APP_SECRET)
+  ├─ Deduplicate on external_message_id (idempotent)
+  ├─ Detect human echo (is_echo=true, not sent by bot) → pause AI takeover cooldown
+  ├─ Persist inbound message + update Meta 24h messaging window
+  └─ Enqueue debounced turn (Redis 5s coalescing window + per-conversation lock)
+        ↓
+ARQ Worker (arq:sales_agent)
+  ├─ Compile context (recent thread, structured LeadFacts, selected active SKILL.md versions)
+  ├─ Run AgentRunner (LiteLLM tool loop calling TenantToolProvider read-only tools)
+  ├─ Run Deterministic PolicyGate:
+  │    • Live price cross-check against tool output (ADR-007 / ADR-018)
+  │    • Block payment screenshot confirmation (ADR-003)
+  │    • Block unauthorized discounts / invented durations / 1-on-1 at group tuition (ADR-002 / ADR-010)
+  │    • Enforce Club Readiness Assessment gate before checkout (ADR-005)
+  │    • Enforce Meta 24h reply window
+  ├─ Persist DraftReply + TurnTrace + emit Langfuse Cloud trace & spans
+  ├─ Emit signed outbound webhook event to Self-Hosted n8n CE (if configured)
+  └─ Decision:
+       • If tenant.autonomy_mode == "selective_auto" AND intent allowed AND policy_flags == [] AND confidence >= threshold:
+            Send via Meta Graph API → mark auto_sent
+       • Else (default "copilot" mode):
+            Mark pending → send Email Alert (Brevo HTTPS, active v1) & Telegram Alert (dormant v1)
+```
+
+---
+
+## 4. Infrastructure & Third-Party Tooling (v1)
+
+- **Self-Hosted n8n Community Edition:** Runs in Docker (`docker.n8n.io/n8nio/n8n:1.118.2`, `mem_limit: 512m`, persistent `n8n_data` volume, Traefik TLS on `N8N_HOST`, `GENERIC_TIMEZONE=Africa/Lagos`). Receives signed domain events (`lead.qualified`, `draft.created`, `draft.approved`, `escalation.triggered`) for external automations (CRM, Sheets, Slack, reporting) without owning agent reasoning.
+- **Langfuse Cloud (Free Hobby Tier):** Uses existing `langfuse` SDK + `LANGFUSE_HOST` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` env vars (0 MB VPS RAM, \$0/mo up to 50k units). Links `langfuse_trace_id` on every draft and logs owner approval/edit feedback scores (`1.0` approved verbatim, `0.6` minor edit, `0.0` major edit/rejected).
+- **Operator Alerts:**
+  - **Email Alerts (Active v1):** Brevo v3 HTTPS transport (`BREVO_API_KEY`) to `tenant.alert_emails` with prospect message, drafted reply, policy flags, and direct `/admin/sales-agent?draft=<id>` review link.
+  - **Telegram Bot Alerts (Wired & Dormant v1):** Controlled by `SALES_AGENT_TELEGRAM_ENABLED` (default `false`) + `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`; zero changes required to activate later.
+
+---
+
+## 5. Offline Evaluation & Skill Promotion Loop
+
+- **Production never directly edits production:** Owner edits in `/admin/sales-agent` record `final_sent_text` + optional `owner_edit_reason` and can be promoted in one click into `sa_eval_cases`.
+- **Golden Eval Suite:** Run via CLI (`python -m services.sales_agent_service.evals.runner`) or `/admin/evals/run` against historical SwimBuddz IG DM cases (`evals/sample_swimbuddz_cases.jsonl` + DB cases), verifying deterministic policy gates and expected/forbidden behaviors before promoting any new `sa_skill_versions` row to `active`.
