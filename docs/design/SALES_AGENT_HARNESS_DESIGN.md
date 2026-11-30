@@ -70,7 +70,7 @@ ARQ Worker (arq:sales_agent)
   - **Telegram Bot Alerts (Wired & Dormant v1):** Controlled by `SALES_AGENT_TELEGRAM_ENABLED` (default `false`) + `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`; zero changes required to activate later.
 
 
-The co-located API and worker use `http://gateway:8000` for the built-in SwimBuddz tenant. For standalone deployments, point `SALES_AGENT_SWIMBUDDZ_TOOL_BASE_URL` at the reachable SwimBuddz API. Explicit tenant URLs take precedence outside the legacy defaults. The Academy tool uses the public enrollable cohort API for location, start date, availability, effective tuition, Annual Community Membership and post-graduation Club bridge months. A Club bridge makes graduates eligible for paid Club sessions. Empty results and upstream failures both produce unconfirmed availability and zero authorized tuition quotes. Instagram and simulator replies use plain text.
+The co-located API and worker use `http://gateway:8000` for the built-in SwimBuddz tenant. For standalone deployments, point `SALES_AGENT_SWIMBUDDZ_TOOL_BASE_URL` at the reachable SwimBuddz API. Explicit tenant URLs take precedence outside the legacy defaults. The Academy tool uses the public enrollable cohort API for location, start date, availability, effective tuition, Annual Community Membership and post-graduation Club bridge months. A Club bridge makes graduates eligible for paid Club sessions. Empty results and upstream failures both produce unconfirmed availability and zero authorized tuition quotes. The policy gate verifies the amount against the cohort’s live tuition and can flag a price from another returned location. Bundled evals exercise that rule independently of current published amounts. Instagram and simulator replies use plain text.
 
 ---
 
