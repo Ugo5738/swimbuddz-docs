@@ -23,7 +23,7 @@ To reuse SwimBuddz’s existing VPS, Traefik TLS, PostgreSQL, Redis/ARQ, Brevo e
 ## 2. Six Non-Negotiable Detachment Invariants
 
 1. **Zero Python imports from other `services/*` packages:** `services/sales_agent_service` imports only its own modules and minimal generic `libs/` helpers (`libs.db`, `libs.common.config`, `libs.common.logging`, `libs.common.arq_config`, `libs.common.emails.core`, `libs.auth`).
-2. **SwimBuddz is strictly Tenant #1 over HTTP/MCP:** Live SwimBuddz cohorts, programs, club plans, and sessions are fetched strictly over HTTP (configured in `sa_tenants.tool_base_url`) via a clean `TenantToolProvider` protocol—never direct DB reads.
+2. **SwimBuddz is strictly Tenant #1 over HTTP/MCP:** Live SwimBuddz cohorts, programs, club plans, and sessions are fetched strictly over HTTP (configured in `sa_tenants.tool_base_url`, with `SALES_AGENT_SWIMBUDDZ_TOOL_BASE_URL` providing the built-in tenant’s deployment default) via a clean `TenantToolProvider` protocol—never direct DB reads.
 3. **Isolated DB Namespace & Zero Cross-Service Foreign Keys:** Own Alembic directory (`services/sales_agent_service/alembic/`), own version table (`alembic_version_sales_agent`), strict `sa_*` table prefix, dedicated optional `SALES_AGENT_DATABASE_URL` fallback, and opaque string IDs for external references.
 4. **`tenant_id` on every table from Migration #1:** SwimBuddz is seeded as Tenant #1 (`slug = "swimbuddz"`).
 5. **Thin Internal Operator Mapping (`sa_operators`):** Maps Supabase admin `auth_id` cleanly so auth providers swap without touching domain logic.
@@ -64,10 +64,13 @@ ARQ Worker (arq:sales_agent)
 ## 4. Infrastructure & Third-Party Tooling (v1)
 
 - **Self-Hosted n8n Community Edition:** Runs in Docker (`docker.n8n.io/n8nio/n8n:1.118.2`, `mem_limit: 512m`, persistent `n8n_data` volume, Traefik TLS on `N8N_HOST`, `GENERIC_TIMEZONE=Africa/Lagos`). Receives signed domain events (`lead.qualified`, `draft.created`, `draft.approved`, `escalation.triggered`) for external automations (CRM, Sheets, Slack, reporting) without owning agent reasoning.
-- **Langfuse Cloud (Free Hobby Tier):** Uses existing `langfuse` SDK + `LANGFUSE_HOST` / `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY` env vars (0 MB VPS RAM, \$0/mo up to 50k units). Links `langfuse_trace_id` on every draft and logs owner approval/edit feedback scores (`1.0` approved verbatim, `0.6` minor edit, `0.0` major edit/rejected).
+- **Langfuse Cloud:** The Python SDK exports OpenTelemetry observations using `LANGFUSE_BASE_URL` (`LANGFUSE_HOST` is the legacy alias) and the existing project keys. In the Langfuse project, use **Observations** to find a new `sales_agent.turn` and its tool and generation observations. The Copilot stores its trace ID with the draft and records review scores using that ID.
 - **Operator Alerts:**
   - **Email Alerts (Active v1):** Brevo v3 HTTPS transport (`BREVO_API_KEY`) to `tenant.alert_emails` with prospect message, drafted reply, policy flags, and direct `/admin/sales-agent?draft=<id>` review link.
   - **Telegram Bot Alerts (Wired & Dormant v1):** Controlled by `SALES_AGENT_TELEGRAM_ENABLED` (default `false`) + `TELEGRAM_BOT_TOKEN` + `TELEGRAM_CHAT_ID`; zero changes required to activate later.
+
+
+The co-located API and worker use `http://gateway:8000` for the built-in SwimBuddz tenant. For standalone deployments, point `SALES_AGENT_SWIMBUDDZ_TOOL_BASE_URL` at the reachable SwimBuddz API. Explicit tenant URLs take precedence outside the legacy defaults. The Academy tool uses the public enrollable cohort API for location, start date, availability, effective tuition, Annual Community Membership and post-graduation Club bridge months. A Club bridge makes graduates eligible for paid Club sessions. Empty results and upstream failures both produce unconfirmed availability and zero authorized tuition quotes. The policy gate verifies the amount against the cohort’s live tuition and can flag a price from another returned location. Bundled evals exercise that rule independently of current published amounts. Instagram and simulator replies use plain text.
 
 ---
 

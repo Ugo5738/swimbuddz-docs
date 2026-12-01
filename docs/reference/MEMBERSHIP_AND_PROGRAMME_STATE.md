@@ -58,6 +58,11 @@ An expired Academy programme can coexist with active Club.
 Annual Membership is independent from Club and Academy. Programme access must
 not be inferred from annual Membership alone.
 
+After Community signup, email confirmation resumes annual membership checkout.
+Once payment and activation are confirmed, the member lands on the dashboard
+unless checkout is resuming a specific gated page. The dashboard links to
+**Complete your swim setup** while profile, safety and swim details are still due.
+
 ## Admin presentation
 
 The Admin Members page is the canonical presentation pattern:
