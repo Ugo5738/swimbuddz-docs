@@ -78,3 +78,27 @@ The co-located API and worker use `http://gateway:8000` for the built-in SwimBud
 
 - **Production never directly edits production:** Owner edits in `/admin/sales-agent` record `final_sent_text` + optional `owner_edit_reason` and can be promoted in one click into `sa_eval_cases`.
 - **Golden Eval Suite:** Run via CLI (`python -m services.sales_agent_service.evals.runner`) or `/admin/evals/run` against historical SwimBuddz IG DM cases (`evals/sample_swimbuddz_cases.jsonl` + DB cases), verifying deterministic policy gates and expected/forbidden behaviors before promoting any new `sa_skill_versions` row to `active`.
+
+---
+
+## 7. v2 Architecture: 4-Layer Multi-Tenant Intelligence Stack & Universal MCP Standard
+
+To make Tenant #1 (`SwimBuddz`) deeply knowledgeable across its full platform and allow onboarding Brand #2+ in ~15 minutes with zero code changes, v2 organizes intelligence into four decoupled layers:
+
+### Layer 1 — Per-Tenant Knowledge Base (`sa_knowledge_docs` & `sa_knowledge_chunks`)
+- Stores Markdown/FAQ documents and safe SSRF-validated website URL imports per tenant.
+- Splits documents into heading-aware chunks with hybrid lexical BM25-style scoring + optional semantic embeddings (`embedding_json`, portable across Postgres and SQLite with zero extension dependency).
+- Exposed universally to every tenant via the built-in `search_knowledge_base(query, category?)` tool.
+
+### Layer 2 — Universal MCP Tool Standard (`sa_mcp_servers`) + Expanded SwimBuddz Read Adapter
+- **Why MCP over hardcoded HTTP adapters for multi-brand growth:** Any tenant can connect external **Streamable HTTP MCP servers** (JSON-RPC 2.0 `initialize`, `tools/list`, `tools/call`) — including Shopify MCP, Cal.com MCP, custom FastMCP servers, or visual tools exposed via self-hosted **n8n `1.123.22` MCP Server Trigger** (`n8n.swimbuddz.com`) — and the harness discovers and executes those tools dynamically at runtime.
+- **Tenant #1 (`swimbuddz_http`) Fast-Path Read Adapter:** Plugs into the same dynamic `CompositeToolRegistry`, exposing live read-only endpoints across Academy Programs (`/api/v1/academy/programs`), Enrollable Cohorts (`/api/v1/academy/cohorts/enrollable`), Pools (`/api/v1/pools`), Club Plans (`/api/v1/clubs/` + `/api/v1/clubs/plans`), Upcoming Sessions/Events (`/api/v1/sessions`, `/api/v1/events`), and Swimwear Store (`/api/v1/store/products`).
+
+### Layer 3 — Brand-Agnostic Skill Routing & Tenant-Configurable Policy Gate
+- `sa_tenants` stores `currency`, `timezone`, `brand_summary`, `link_destinations_json`, and `policy_config_json`.
+- SwimBuddz-specific policy rules (Club readiness gate, 1-month cohort block) are toggled via `policy_config_json` rather than hardcoded globally, and custom forbidden patterns work per brand.
+- Skill disclosure matches `always_include`, `trigger_intents_json`, and token relevance against each tenant's own skills.
+
+### Layer 4 — Continuous Learning Loop (Dynamic Few-Shot Memory) & Multi-Brand UI
+- Every turn retrieves the top relevant owner-approved/edited examples (`sa_eval_cases` + approved/edited `sa_drafts`) for that tenant and injects them as dynamic few-shot style & policy examples.
+- `/admin/sales-agent` provides a **Tenant Switcher**, **+ New Brand** onboarding modal, **Knowledge Base** tab (Markdown CRUD, URL importer, live search tester), and **Tools & MCP** tab (MCP server registration + live `tools/list` discovery).
