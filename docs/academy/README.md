@@ -44,6 +44,7 @@ The Academy Layer provides structured swim education through cohort-based progra
 - **[COACH_AGREEMENT.md](./COACH_AGREEMENT.md)** - Legal agreement template for coach independent contractors
 - **[COHORT_SCORING_TOOL.md](./COHORT_SCORING_TOOL.md)** - Manual forms and system integration spec for scoring program/cohort complexity
 - **[COACH_HANDBOOK.md](./COACH_HANDBOOK.md)** - Coach-facing operational guide with system integration spec
+- **[LEVEL_1_COACH_TRAINING_CURRICULUM.md](./LEVEL_1_COACH_TRAINING_CURRICULUM.md)** - 12-class SwimBuddz Level 1 Coach Certification curriculum, 4-stage Beginner Method, 5-step teach-back loop, etiquette, register/video discipline, V2 building-block catalog, and assessment gates
 
 ### Planned Documentation
 
