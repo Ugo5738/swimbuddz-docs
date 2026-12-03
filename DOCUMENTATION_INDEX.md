@@ -170,6 +170,7 @@ swimbuddz/
 | [docs/academy/COACH_AGREEMENT.md](./docs/academy/COACH_AGREEMENT.md)                       | Legal agreement template for coach contractors                              | HR, Legal, Coaches           | Current |
 | [docs/academy/COHORT_SCORING_TOOL.md](./docs/academy/COHORT_SCORING_TOOL.md)               | Manual forms + system spec for cohort complexity scoring                    | Academy Managers, Developers | Current |
 | [docs/academy/COACH_HANDBOOK.md](./docs/academy/COACH_HANDBOOK.md)                         | Coach-facing guide with system integration spec                             | Coaches, Developers          | Current |
+| [docs/academy/LEVEL_1_COACH_TRAINING_CURRICULUM.md](./docs/academy/LEVEL_1_COACH_TRAINING_CURRICULUM.md) | **Level 1 Coach Certification** - 12-class syllabus, 4-stage Beginner Method, teach-back loop, etiquette, V2 blocks & assessment gates | Founder, Lead Coach, Trainees | Current |
 
 ### Frontend Routes & UX
 
