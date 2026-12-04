@@ -896,7 +896,7 @@ services/wallet_service/
 | 9 | Membership vs pool fees | **Separate charges** | Membership = tier access; pool fee = per-session, varies by pool. Keeps costs predictable, gives members choice, matches existing data model |
 | 10 | Promotional Bubble expiry | **60 days default, configurable per grant** | Creates urgency; admins can set shorter/longer per campaign; welcome bonus excluded (never expires) |
 | 11 | Coach payouts | **Bank transfers (no change)** | Coaches are paid in Naira via existing payout system; Bubbles are for member spending, not payroll |
-| 12 | Paystack fee absorption | **SwimBuddz absorbs** | Member pays exact Bubble price (₦2,500 = 25 🫧, no surcharge). Processing fees are a cost of business. Minimum 25 🫧 topup keeps worst-case fee at ~5.5% |
+| 12 | Paystack fee absorption | **Configurable pass-through (`ADR-030`, supersedes original absorption)** | Originally SwimBuddz absorbed Paystack topup fees; superseded Dec 2026 (`ADR-030`) so `wallet_topup` follows the exact same admin-toggleable `AdditionalChargePolicy` (`gross_up`) pass-through as all other Paystack checkouts. Members always receive exact Bubbles (`₦100 = 1 🫧`); bank transfer topups remain ₦0 extra fee, and `ledger_emit.py` credits `bubbles_liability` for exact Bubbles issued while booking fee recovery to `expense_psp_fees`. |
 | 13 | Pool processing fee (₦100) | **Included in Bubble price** | ₦100 = 1 Bubble, rolled into pool fee. Standard pool = 21 🫧 (not 20 + ₦100). Single currency per transaction, no split payments |
 
 ## 15. Transaction Description Templates
