@@ -96,6 +96,7 @@ swimbuddz/
 | **Session costing** | [docs/club/SESSION_COSTING_AND_LOCATION_PRICING.md](./docs/club/SESSION_COSTING_AND_LOCATION_PRICING.md) | Operating areas, pool and refreshment rates, session budget snapshots, and location pricing |
 | **Club**      | [docs/club/README.md](./docs/club/README.md)           | Training sessions, peer leaders, pricing strategy  |
 | **Academy**   | [docs/academy/README.md](./docs/academy/README.md)     | Programs, cohorts, curriculum, coaches, milestones |
+| **V2 Curriculum Admin Guide** | [docs/academy/V2_CURRICULUM_ADMIN_GUIDE.md](./docs/academy/V2_CURRICULUM_ADMIN_GUIDE.md) | Button-by-button guide to creating Programmes, stacking V2 Modules, freezing Cohorts, and in-app contextual `ⓘ` help |
 | **Modular Academy pathways** | [docs/academy/MODULAR_CURRICULUM_PATHWAY.md](./docs/academy/MODULAR_CURRICULUM_PATHWAY.md) | Stackable foundation and stroke modules, prerequisite credit, sales model, and rollout |
 | **Academy guided reading (planned)** | [docs/academy/ACADEMY_GUIDED_READING.md](./docs/academy/ACADEMY_GUIDED_READING.md) | Stage- and milestone-aware articles, learner experience, curation, engineering boundaries and rollout |
 | **Independent Curriculum & Drills** | [docs/design/ACADEMY_INDEPENDENT_CURRICULUM_AND_DRILLS_DESIGN.md](./docs/design/ACADEMY_INDEPENDENT_CURRICULUM_AND_DRILLS_DESIGN.md) | Independent reusable Milestones, TI Drills, Lessons, Quizzes, Cohort overlays, and Learner Competency Ledger |
